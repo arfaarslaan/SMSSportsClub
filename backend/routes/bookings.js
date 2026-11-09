@@ -3,6 +3,7 @@ const router = express.Router();
 const Booking = require('../models/Booking');
 const Court = require('../models/Court');
 const { protect } = require('../middleware/auth');
+const { sendUserConfirmation, sendOwnerNotification } = require('../utils/email');
 
 // GET /api/bookings/my - Get current user's bookings (protected)
 router.get('/my', protect, async (req, res) => {
@@ -78,9 +79,11 @@ router.post('/', protect, async (req, res) => {
       return res.status(400).json({ message: 'This time slot is already booked. Please choose another.' });
     }
 
-    // Calculate total price from duration
+    // Calculate total price from duration (handle midnight: 23:00-00:00)
     const [startStr, endStr] = timeSlot.split('-');
-    const duration = parseInt(endStr) - parseInt(startStr);
+    let endH = parseInt(endStr);
+    if (endH === 0) endH = 24;
+    const duration = endH - parseInt(startStr);
     const totalPrice = court.price * (duration > 0 ? duration : 1);
 
     const booking = await Booking.create({
@@ -95,6 +98,17 @@ router.post('/', protect, async (req, res) => {
 
     await booking.populate('court', 'name sport location images price');
     res.status(201).json(booking);
+
+    // Send confirmation emails (non-blocking — don't fail the booking if email fails)
+    if (process.env.EMAIL_USER && process.env.EMAIL_PASS) {
+      const emailPayload = { booking, court, user: req.user };
+      sendUserConfirmation(emailPayload).catch((err) =>
+        console.error('User confirmation email failed:', err.message)
+      );
+      sendOwnerNotification(emailPayload).catch((err) =>
+        console.error('Owner notification email failed:', err.message)
+      );
+    }
   } catch (error) {
     // Catch duplicate key error from MongoDB unique index as a safety net
     if (error.code === 11000) {
