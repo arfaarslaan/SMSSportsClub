@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import api from '../api/axios';
+import { getVenueDateString } from '../utils/timezone';
 
 const SPORT_COLORS = {
   cricket:   { badge: 'bg-yellow-100 text-yellow-800', icon: '🏏' },
@@ -11,11 +12,12 @@ const SPORT_COLORS = {
 
 const COMING_SOON = new Set(['pickleball', 'minigolf']);
 
-// Standard 1-hour slots 6 AM – 10 PM
-const HOUR_SLOTS = Array.from({ length: 16 }, (_, i) => {
-  const h = i + 6;
+// Standard 1-hour slots 5 PM – 12 AM
+const HOUR_SLOTS = Array.from({ length: 7 }, (_, i) => {
+  const h = i + 17;
   const pad = (n) => String(n).padStart(2, '0');
-  return `${pad(h)}:00-${pad(h + 1)}:00`;
+  const end = h + 1 === 24 ? '00' : pad(h + 1);
+  return `${pad(h)}:00-${end}:00`;
 });
 
 function formatSlotDisplay(slot) {
@@ -40,15 +42,14 @@ const MONTH_NAMES = ['January','February','March','April','May','June','July','A
 const DAY_NAMES = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 
 function BookingCalendar() {
-  const today = new Date();
+  const todayStr = getVenueDateString();
+  const [todayYear, todayMonth] = todayStr.split('-').map(Number);
   const navigate = useNavigate();
   const { user } = useAuth();
 
-  const [year, setYear] = useState(today.getFullYear());
-  const [month, setMonth] = useState(today.getMonth());
-  const [selectedDate, setSelectedDate] = useState(
-    formatDateStr(today.getFullYear(), today.getMonth(), today.getDate())
-  );
+  const [year, setYear] = useState(todayYear);
+  const [month, setMonth] = useState(todayMonth - 1);
+  const [selectedDate, setSelectedDate] = useState(todayStr);
   const [sportFilter, setSportFilter] = useState('all');
 
   const [courts, setCourts] = useState([]);
@@ -59,7 +60,6 @@ function BookingCalendar() {
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const firstDay = new Date(year, month, 1).getDay();
   const trailingCells = (firstDay + daysInMonth) % 7 === 0 ? 0 : 7 - ((firstDay + daysInMonth) % 7);
-  const todayStr = formatDateStr(today.getFullYear(), today.getMonth(), today.getDate());
 
   // Fetch courts once
   useEffect(() => {

@@ -91,7 +91,7 @@ function Home() {
 
           {/* Stats row */}
           <div className="flex flex-wrap gap-8 mt-12">
-            {[['3+', 'Courts Available'], ['3+', 'Sports Offered'], ['24/7', 'Online Booking']].map(
+            {[['3+', 'Courts Available'], ['3+', 'Sports Offered'], ['5PM–12AM', 'Daily Hours']].map(
               ([val, label]) => (
                 <div key={label}>
                   <p className="text-3xl font-extrabold text-white">{val}</p>

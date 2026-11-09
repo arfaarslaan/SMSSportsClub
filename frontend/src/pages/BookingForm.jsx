@@ -2,18 +2,20 @@ import { useEffect, useState } from 'react';
 import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
 import api from '../api/axios';
 import MOCK_COURTS from '../data/mockCourts';
+import { getVenueDateString } from '../utils/timezone';
 
 const COMING_SOON_SPORTS = new Set(['pickleball', 'minigolf']);
 
-// Hours available for booking (06:00 – 22:00)
-const HOURS = Array.from({ length: 17 }, (_, i) => {
-  const h = i + 6;
-  return `${String(h).padStart(2, '0')}:00`;
+// Hours available for booking (17:00 – 00:00)
+const HOURS = Array.from({ length: 8 }, (_, i) => {
+  const h = i + 17;
+  return h === 24 ? '00:00' : `${String(h).padStart(2, '0')}:00`;
 });
 
 function timeDiffHours(start, end) {
   const [sh] = start.split(':').map(Number);
-  const [eh] = end.split(':').map(Number);
+  let [eh] = end.split(':').map(Number);
+  if (eh === 0) eh = 24; // midnight
   return eh - sh;
 }
 
@@ -48,7 +50,7 @@ function BookingForm() {
   const [paymentMethod, setPaymentMethod] = useState('');
   const [cardDetails, setCardDetails] = useState({ name: '', number: '', expiry: '', cvv: '' });
 
-  const today = new Date().toISOString().split('T')[0];
+  const today = getVenueDateString();
 
   const duration = startTime && endTime ? timeDiffHours(startTime, endTime) : 0;
   const totalPrice = court ? duration * court.price : 0;
@@ -59,7 +61,8 @@ function BookingForm() {
     slots.forEach((slot) => {
       const [s, e] = slot.split('-');
       const sh = parseInt(s);
-      const eh = parseInt(e);
+      let eh = parseInt(e);
+      if (eh === 0) eh = 24; // midnight
       for (let h = sh; h < eh; h++) hours.add(h);
     });
     return hours;

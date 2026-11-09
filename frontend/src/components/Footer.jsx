@@ -48,7 +48,7 @@ function Footer() {
               </li>
               <li className="flex items-center gap-2">
                 <span className="text-blue-400">🕐</span>
-                <span className="text-blue-300">Mon – Sun: 24/7 hours</span>
+                <span className="text-blue-300">Mon – Sun: 5:00 PM – 12:00 AM</span>
               </li>
             </ul>
           </div>
